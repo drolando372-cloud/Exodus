@@ -1,0 +1,350 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bg"]
+bg_color = Color(0.06, 0.08, 0.11, 0.92)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(0.937, 0.267, 0.267, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rally_fill"]
+bg_color = Color(0.984, 0.749, 0.141, 0.9)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="HUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="TopLeftPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 310.0
+offset_bottom = 108.0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="TopLeftPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="TopLeftPanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="HpWrap" type="Control" parent="TopLeftPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HpRallyBar" type="ProgressBar" parent="TopLeftPanel/Margin/VBox/HpWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_rally_fill")
+value = 100.0
+show_percentage = false
+
+[node name="HpBar" type="ProgressBar" parent="TopLeftPanel/Margin/VBox/HpWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+value = 100.0
+show_percentage = false
+
+[node name="HpValueLabel" type="Label" parent="TopLeftPanel/Margin/VBox/HpWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.97, 0.98, 0.99, 1)
+theme_override_font_sizes/font_size = 13
+text = "180 / 180"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ShieldBar" type="ProgressBar" parent="TopLeftPanel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="XpBar" type="ProgressBar" parent="TopLeftPanel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+
+[node name="StatsLabel" type="Label" parent="TopLeftPanel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.86, 0.91, 1)
+theme_override_font_sizes/font_size = 14
+text = "NV 1  ·  BAJAS 0  ·  00:00"
+
+[node name="TopCenterBadge" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -125.0
+offset_top = 14.0
+offset_right = 125.0
+offset_bottom = 48.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="IntensityLabel" type="Label" parent="TopCenterBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.961, 0.62, 0.043, 1)
+theme_override_font_sizes/font_size = 15
+text = "AMENAZA: BAJA"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TopRightControls" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -290.0
+offset_top = 14.0
+offset_right = -18.0
+offset_bottom = 54.0
+grow_horizontal = 0
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="MuteButton" type="Button" parent="TopRightControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "SON: ON"
+
+[node name="PerfButton" type="Button" parent="TopRightControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "FPS: ON"
+
+[node name="PauseButton" type="Button" parent="TopRightControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.961, 0.62, 0.043, 1)
+theme_override_font_sizes/font_size = 13
+text = "PAUSA"
+
+[node name="PerfPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -352.0
+offset_top = 60.0
+offset_right = -18.0
+offset_bottom = 128.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="PerfMargin" type="MarginContainer" parent="PerfPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="PerfLabel" type="Label" parent="PerfPanel/PerfMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 1)
+theme_override_font_sizes/font_size = 11
+text = "FPS --"
+horizontal_alignment = 2
+
+[node name="BottomWeaponBar" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -180.0
+offset_top = -62.0
+offset_right = 180.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="BottomWeaponBar"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 4
+
+[node name="Row" type="HBoxContainer" parent="BottomWeaponBar/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Info" type="VBoxContainer" parent="BottomWeaponBar/Margin/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="WeaponNameLabel" type="Label" parent="BottomWeaponBar/Margin/Row/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.945, 0.961, 0.976, 1)
+theme_override_font_sizes/font_size = 13
+text = "FUSIL DE ASALTO VX-7"
+horizontal_alignment = 1
+
+[node name="AmmoLabel" type="Label" parent="BottomWeaponBar/Margin/Row/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.961, 0.62, 0.043, 1)
+theme_override_font_sizes/font_size = 16
+text = "28 / 28"
+horizontal_alignment = 1
+
+[node name="ReloadButton" type="Button" parent="BottomWeaponBar/Margin/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "REC [R]"
+
+[node name="LeftQuickSkillButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -318.0
+offset_right = 114.0
+offset_bottom = -248.0
+grow_vertical = 0
+focus_mode = 0
+theme_override_colors/font_color = Color(0.961, 0.62, 0.043, 1)
+theme_override_font_sizes/font_size = 12
+text = "GRANADA
+[Q]"
+
+[node name="RightArc" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -310.0
+offset_top = -330.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="SkillBtn0" type="Button" parent="RightArc"]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 198.0
+offset_top = 18.0
+offset_right = 286.0
+offset_bottom = 86.0
+focus_mode = 0
+theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
+theme_override_font_sizes/font_size = 12
+text = "GRANADA
+[Q]"
+
+[node name="SkillBtn1" type="Button" parent="RightArc"]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 104.0
+offset_top = 64.0
+offset_right = 192.0
+offset_bottom = 132.0
+focus_mode = 0
+theme_override_colors/font_color = Color(0.4, 0.91, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "PULSO
+[E]"
+
+[node name="SkillBtn2" type="Button" parent="RightArc"]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 44.0
+offset_top = 148.0
+offset_right = 132.0
+offset_bottom = 216.0
+focus_mode = 0
+theme_override_colors/font_color = Color(0.38, 0.65, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "ESCUDO
+[C]"
+
+[node name="SwapButton" type="Button" parent="RightArc"]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 20.0
+offset_top = 242.0
+offset_right = 108.0
+offset_bottom = 308.0
+focus_mode = 0
+theme_override_colors/font_color = Color(0.961, 0.62, 0.043, 1)
+theme_override_font_sizes/font_size = 12
+text = "ARMA
+[F]"

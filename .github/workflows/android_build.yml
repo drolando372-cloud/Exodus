@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-android:
-    name: Compilar APK Android
+    name: Compilar APK Android (Godot 4.7)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout del repositorio
@@ -22,40 +22,55 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Instalar Android SDK & Build Tools
+      - name: Instalar Android SDK y Build Tools
         uses: android-actions/setup-android@v3
         with:
           api-level: 34
           build-tools-version: '34.0.0'
           cache: true
 
-      - name: Descargar e instalar Godot Engine 4.7 y plantillas de exportación
+      - name: Instalar Godot Engine 4.7 y plantillas de exportacion
         run: |
           set -e
           GODOT_VERSION="4.7-stable"
-          echo "Descargando Godot Engine ${GODOT_VERSION}..."
-          wget -q --show-progress https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip
-          unzip -q Godot_v${GODOT_VERSION}_linux.x86_64.zip
-          sudo mv Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
+          GODOT_TEMPLATE_DIR="4.7.stable"
+          echo "Descargando Godot ${GODOT_VERSION}..."
+          wget -q --show-progress "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q "Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
           sudo chmod +x /usr/local/bin/godot
+          godot --version
 
-          mkdir -p ~/.local/share/godot/export_templates/4.7.stable
-          echo "Descargando plantillas de exportación Android..."
-          wget -q --show-progress https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz
+          mkdir -p "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          echo "Descargando plantillas de exportacion ${GODOT_VERSION}..."
+          wget -q --show-progress "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
           mkdir -p /tmp/godot_templates
-          unzip -q Godot_v${GODOT_VERSION}_export_templates.tpz -d /tmp/godot_templates
-          cp -r /tmp/godot_templates/templates/* ~/.local/share/godot/export_templates/4.7.stable/
+          unzip -q "Godot_v${GODOT_VERSION}_export_templates.tpz" -d /tmp/godot_templates
+          cp -r /tmp/godot_templates/templates/* "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+          rm -rf /tmp/godot_templates "Godot_v${GODOT_VERSION}_linux.x86_64.zip" "Godot_v${GODOT_VERSION}_export_templates.tpz"
 
-      - name: Generar Keystore de depuración para Android
+      - name: Generar Keystore de depuracion
         run: |
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          keytool -keyalg RSA -genkeypair \
+            -alias androiddebugkey \
+            -keypass android \
+            -keystore debug.keystore \
+            -storepass android \
+            -dname "CN=Android Debug,O=EXODUS,C=US" \
+            -validity 9999 \
+            -deststoretype pkcs12
 
-      - name: Exportar proyecto Android (.apk)
+      - name: Validar e importar recursos Godot (headless)
         run: |
           mkdir -p build/android
-          godot --headless --export-release "Android" build/android/exodus.apk || godot --headless --export-debug "Android" build/android/exodus.apk
+          godot --headless --path . --import --quit
 
-      - name: Subir artefacto APK para descargar
+      - name: Exportar APK Android (debug firmado)
+        run: |
+          godot --headless --path . --export-debug "Android" build/android/exodus.apk
+          ls -lh build/android/exodus.apk
+
+      - name: Subir artefacto APK
         uses: actions/upload-artifact@v4
         with:
           name: exodus-android-apk
