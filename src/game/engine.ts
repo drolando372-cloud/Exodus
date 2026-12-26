@@ -1061,23 +1061,24 @@ export class ExodusEngine {
       const worldY = this.mouseScreenY + (this.camY - this.viewH / 2);
       desired = Math.atan2(worldY - this.player.y, worldX - this.player.x);
     } else {
-      const nearest = this.findNearestTarget(this.player.x, this.player.y, 440);
-      if (nearest) {
-        desired = Math.atan2(nearest.y - this.player.y, nearest.x - this.player.x);
+      // Cuando no se apunta manualmente, orientar suavemente hacia la dirección de movimiento
+      const move = this.getMoveVector();
+      if (Math.hypot(move.x, move.y) > 0.15) {
+        desired = Math.atan2(move.y, move.x);
       }
     }
 
-    // Optional configurable aim assist (never overrides manual aim aggressively)
+    // Asistencia de apuntado sutil opcional (solo cuando el jugador está apuntando activamente)
     const assist = this.saveSnapshot.settings.aimAssist;
     if (assist > 0 && (this.aimJoystick.active || this.hasMouseMoved)) {
       let bestTarget: { x: number; y: number } | null = null;
-      let bestDot = 0.92 - assist * 0.14;
+      let bestDot = 0.94 - assist * 0.08;
       for (const e of this.enemies) {
         if (e.dyingTimer > 0) continue;
         const dx = e.x - this.player.x;
         const dy = e.y - this.player.y;
         const d = Math.hypot(dx, dy);
-        if (d > 480 || d < 10) continue;
+        if (d > 450 || d < 12) continue;
         const dot = (dx / d) * Math.cos(desired) + (dy / d) * Math.sin(desired);
         if (dot > bestDot) {
           bestDot = dot;
@@ -1088,7 +1089,7 @@ export class ExodusEngine {
         const dx = this.boss.x - this.player.x;
         const dy = this.boss.y - this.player.y;
         const d = Math.hypot(dx, dy);
-        if (d < 560) {
+        if (d < 500) {
           const dot = (dx / d) * Math.cos(desired) + (dy / d) * Math.sin(desired);
           if (dot > bestDot) bestTarget = this.boss;
         }
@@ -1096,7 +1097,7 @@ export class ExodusEngine {
       if (bestTarget) {
         const toAngle = Math.atan2(bestTarget.y - this.player.y, bestTarget.x - this.player.x);
         const diff = Math.atan2(Math.sin(toAngle - desired), Math.cos(toAngle - desired));
-        desired += diff * assist * 0.4;
+        desired += diff * assist * 0.25;
       }
     }
 
@@ -1119,9 +1120,11 @@ export class ExodusEngine {
     if (this.player.fireTimer > 0) this.player.fireTimer -= dt;
     if (this.player.fireTimer > 0) return;
 
-    const range = weapon.range * this.stats.range;
-    const hasTarget = this.hasTargetInRange(range + 80);
-    if (!hasTarget && !this.mouseDown && !this.aimJoystick.active) return;
+    // Disparo manual Twin-Stick: Solo dispara cuando se apunta con el joystick derecho
+    // o se pulsa el ratón / barra espaciadora en PC. Se elimina el autodisparo descontrolado.
+    const isAimFiring = this.aimJoystick.active && Math.hypot(this.aimJoystick.x, this.aimJoystick.y) >= 0.22;
+    const wantsToShoot = isAimFiring || this.mouseDown || this.keys.has('Space');
+    if (!wantsToShoot) return;
 
     if (this.player.ammo[idx] <= 0) {
       this.player.reloading = true;
@@ -1132,6 +1135,7 @@ export class ExodusEngine {
     // Fire shot
     this.player.ammo[idx]--;
     this.player.fireTimer = 1 / (weapon.fireRate * this.stats.attackSpeed);
+    const range = weapon.range * this.stats.range;
     const dmgBase = (weapon.baseDamage + this.stats.damage * 0.72);
     const isManualCritRoll = Math.random();
 
