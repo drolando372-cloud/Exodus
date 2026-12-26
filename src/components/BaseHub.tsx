@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Maximize2,
   Smartphone,
+  Copy,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { aggregatePlayerStats, getEffectiveItemStats } from '../game/combatMath';
@@ -1068,6 +1069,24 @@ export function BaseHub({
               </div>
             </div>
 
+            {/* Instructions for GitHub Actions */}
+            <div className="p-4 rounded-md bg-sky-950/40 border border-sky-500/40 text-xs text-slate-300 space-y-2">
+              <div className="font-semibold text-sky-300 flex items-center gap-2 text-sm">
+                <span>¿Ves la pantalla "Get started with GitHub Actions" en GitHub?</span>
+              </div>
+              <p>
+                GitHub muestra esa pantalla cuando el archivo de compilación aún no está confirmado en la carpeta <code className="text-amber-300 bg-slate-900 px-1 py-0.5 rounded">.github/workflows/</code> de tu repositorio. Tienes 2 opciones rápidas:
+              </p>
+              <ol className="list-decimal list-inside space-y-1 text-slate-300 pl-1">
+                <li>
+                  <strong>Desde tu celular:</strong> En esa pantalla de GitHub, pulsa el enlace azul <strong className="text-sky-300">"set up a workflow yourself -&gt;"</strong>, nombra el archivo <code className="text-amber-300">.github/workflows/android_build.yml</code>, pega el código YAML copiado abajo y pulsa <strong>"Commit changes..."</strong>.
+                </li>
+                <li>
+                  <strong>Desde AI Studio:</strong> Usa el botón de GitHub en el chat para sincronizar los archivos (ya están creados en tu proyecto local).
+                </li>
+              </ol>
+            </div>
+
             {/* Individual File Downloads */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded bg-[#101720] border border-slate-700/60 flex flex-col justify-between gap-3">
@@ -1083,17 +1102,31 @@ export function BaseHub({
                     Workflow de integración continua para compilar el APK automáticamente en la nube sin instalar nada en tu PC.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    downloadTextFile('android_build.yml', GITHUB_WORKFLOW_FILE, 'text/yaml');
-                    showNotice('Descargado: android_build.yml');
-                  }}
-                  className="py-2 px-3 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center justify-center gap-2"
-                >
-                  <Download className="w-3.5 h-3.5 text-amber-400" />
-                  Descargar Workflow (.yml)
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      downloadTextFile('android_build.yml', GITHUB_WORKFLOW_FILE, 'text/yaml');
+                      showNotice('Descargado: android_build.yml');
+                    }}
+                    className="flex-1 py-2 px-3 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center justify-center gap-2"
+                  >
+                    <Download className="w-3.5 h-3.5 text-amber-400" />
+                    Descargar (.yml)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(GITHUB_WORKFLOW_FILE);
+                      showNotice('¡Código YAML copiado al portapapeles!');
+                    }}
+                    className="py-2 px-3 rounded bg-sky-900/60 hover:bg-sky-800 border border-sky-500/50 text-xs font-semibold uppercase tracking-wider text-sky-200 flex items-center justify-center gap-2"
+                    title="Copiar código YAML para pegar en GitHub"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-sky-300" />
+                    Copiar YAML
+                  </button>
+                </div>
               </div>
 
               <div className="p-4 rounded bg-[#101720] border border-slate-700/60 flex flex-col justify-between gap-3">
