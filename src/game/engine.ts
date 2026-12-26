@@ -1733,7 +1733,9 @@ export class ExodusEngine {
         if (this.boss && !p.hitIds.includes(this.boss.id)) {
           if (Math.hypot(p.x - this.boss.x, p.y - this.boss.y) <= this.boss.radius + p.radius) {
             this.damageBoss(p.damage, p.damageType);
-            p.hitIds.push(this.boss.id);
+            if (this.boss) {
+              p.hitIds.push(this.boss.id);
+            }
             if (p.pierceLeft > 0) p.pierceLeft--;
             else p.active = false;
           }
@@ -1742,7 +1744,7 @@ export class ExodusEngine {
 
         // Enemies
         for (const e of this.enemies) {
-          if (e.dyingTimer > 0 || p.hitIds.includes(e.id)) continue;
+          if (!e || e.dyingTimer > 0 || p.hitIds.includes(e.id)) continue;
           if (Math.hypot(p.x - e.x, p.y - e.y) <= e.radius + p.radius) {
             p.hitIds.push(e.id);
             const killed = this.damageEnemy(e, p.damage, p.damageType, Boolean(p.isCrit));
