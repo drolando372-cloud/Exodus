@@ -1,4 +1,17 @@
-import { Lock, Unlock, ShieldAlert, Check, ArrowLeft, Trash2 } from 'lucide-react';
+import {
+  Lock,
+  Unlock,
+  ShieldAlert,
+  Check,
+  ArrowLeft,
+  Trash2,
+  Download,
+  FileCode,
+  Terminal,
+  CheckCircle2,
+  Maximize2,
+  Smartphone,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { aggregatePlayerStats, getEffectiveItemStats } from '../game/combatMath';
 import {
@@ -25,6 +38,16 @@ import {
   getMissionProgress,
   getTodayKey,
 } from '../game/saveManager';
+import {
+  BUILD_INSTRUCTIONS,
+  EXPORT_PRESETS_FILE,
+  GITHUB_WORKFLOW_FILE,
+  GODOT_PROJECT_FILE,
+  LOCAL_BUILD_SCRIPT,
+  downloadAllExportFiles,
+  downloadTextFile,
+} from '../game/exportBundle';
+import { enterImmersiveFullscreenLandscape, toggleFullscreen } from '../utils/fullscreen';
 import type {
   EquipSlot,
   EquipmentItem,
@@ -43,6 +66,7 @@ type BaseTab =
   | 'mascotas'
   | 'fabricacion'
   | 'misiones'
+  | 'exportar'
   | 'estadisticas'
   | 'ajustes';
 
@@ -326,6 +350,7 @@ export function BaseHub({
     { id: 'mascotas', label: 'Mascotas' },
     { id: 'fabricacion', label: 'Fabricación' },
     { id: 'misiones', label: 'Misiones' },
+    { id: 'exportar', label: 'Compilar APK' },
     { id: 'estadisticas', label: 'Estadísticas' },
     { id: 'ajustes', label: 'Ajustes' },
   ];
@@ -349,7 +374,7 @@ export function BaseHub({
         </div>
 
         <nav className="hidden md:flex items-center gap-5 text-sm font-medium">
-          {navItems.slice(0, 5).map((item) => (
+          {navItems.slice(0, 6).map((item) => (
             <button
               key={item.id}
               type="button"
@@ -365,14 +390,29 @@ export function BaseHub({
           ))}
         </nav>
 
-        <button
-          type="button"
-          data-start="true"
-          onClick={onLaunchExpedition}
-          className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-display text-lg font-bold uppercase tracking-wider rounded whitespace-nowrap shrink-0 transition-colors"
-        >
-          Desplegar
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-800/90 hover:bg-slate-700 border border-slate-600/40 text-xs font-semibold text-slate-200"
+            title="Alternar pantalla completa horizontal"
+          >
+            <Maximize2 className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden lg:inline">Pantalla Completa</span>
+          </button>
+
+          <button
+            type="button"
+            data-start="true"
+            onClick={() => {
+              void enterImmersiveFullscreenLandscape();
+              onLaunchExpedition();
+            }}
+            className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-display text-lg font-bold uppercase tracking-wider rounded whitespace-nowrap shrink-0 transition-colors"
+          >
+            Desplegar
+          </button>
+        </div>
       </header>
 
       {/* Sub-strip: Resource Wallet + Secondary Tabs */}
@@ -997,6 +1037,180 @@ export function BaseHub({
           </div>
         )}
 
+        {/* TAB: COMPILAR APK / EXPORTAR */}
+        {tab === 'exportar' && (
+          <div className="space-y-6 max-w-4xl">
+            <div className="p-5 rounded-md bg-[#121c27] border border-amber-500/40 shadow-lg">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Smartphone className="w-5 h-5 text-amber-400" />
+                    <h2 className="font-display text-2xl font-bold uppercase tracking-wide text-amber-300">
+                      Compilación y Descarga del APK para Android
+                    </h2>
+                  </div>
+                  <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
+                    Descarga los archivos de configuración listos para Godot 4.7 y el workflow de GitHub Actions que compila automáticamente el archivo <strong>.apk</strong> para tu celular.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadAllExportFiles();
+                    showNotice('Descargando todos los archivos de configuración...');
+                  }}
+                  className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-display text-lg font-bold uppercase tracking-wider rounded flex items-center gap-2 shrink-0 shadow-[0_4px_16px_rgba(245,158,11,0.3)]"
+                >
+                  <Download className="w-5 h-5" />
+                  <span>Descargar Todo el Paquete</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Individual File Downloads */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 rounded bg-[#101720] border border-slate-700/60 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-2">
+                      <FileCode className="w-4 h-4 text-sky-400" />
+                      <h3 className="font-semibold text-slate-100">android_build.yml</h3>
+                    </div>
+                    <span className="text-[11px] font-mono text-slate-400">GitHub Actions</span>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Workflow de integración continua para compilar el APK automáticamente en la nube sin instalar nada en tu PC.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadTextFile('android_build.yml', GITHUB_WORKFLOW_FILE, 'text/yaml');
+                    showNotice('Descargado: android_build.yml');
+                  }}
+                  className="py-2 px-3 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center justify-center gap-2"
+                >
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  Descargar Workflow (.yml)
+                </button>
+              </div>
+
+              <div className="p-4 rounded bg-[#101720] border border-slate-700/60 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-2">
+                      <FileCode className="w-4 h-4 text-emerald-400" />
+                      <h3 className="font-semibold text-slate-100">project.godot</h3>
+                    </div>
+                    <span className="text-[11px] font-mono text-slate-400">Godot 4.7</span>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Definición del proyecto configurado en modo Fullscreen (modo 3) y orientación horizontal forzada (Sensor Landscape).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadTextFile('project.godot', GODOT_PROJECT_FILE, 'text/plain');
+                    showNotice('Descargado: project.godot');
+                  }}
+                  className="py-2 px-3 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center justify-center gap-2"
+                >
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  Descargar project.godot
+                </button>
+              </div>
+
+              <div className="p-4 rounded bg-[#101720] border border-slate-700/60 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-2">
+                      <FileCode className="w-4 h-4 text-amber-400" />
+                      <h3 className="font-semibold text-slate-100">export_presets.cfg</h3>
+                    </div>
+                    <span className="text-[11px] font-mono text-slate-400">Android Preset</span>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Preset de exportación con Target SDK 34, paquete com.exodus.game y modo inmersivo activo (oculta los 3 botones inferiores).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadTextFile('export_presets.cfg', EXPORT_PRESETS_FILE, 'text/plain');
+                    showNotice('Descargado: export_presets.cfg');
+                  }}
+                  className="py-2 px-3 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center justify-center gap-2"
+                >
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  Descargar export_presets.cfg
+                </button>
+              </div>
+
+              <div className="p-4 rounded bg-[#101720] border border-slate-700/60 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-2">
+                      <Terminal className="w-4 h-4 text-purple-400" />
+                      <h3 className="font-semibold text-slate-100">build_apk.sh</h3>
+                    </div>
+                    <span className="text-[11px] font-mono text-slate-400">Script Bash</span>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Comando de una línea para compilar localmente con Godot 4.7 headless y generar build/android/exodus.apk.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadTextFile('build_apk.sh', LOCAL_BUILD_SCRIPT, 'application/x-sh');
+                    showNotice('Descargado: build_apk.sh');
+                  }}
+                  className="py-2 px-3 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center justify-center gap-2"
+                >
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  Descargar build_apk.sh
+                </button>
+              </div>
+            </div>
+
+            {/* Immersive Fullscreen and Android navigation bar settings */}
+            <div className="p-5 rounded-md bg-[#101720] border border-slate-700/60 space-y-3">
+              <h3 className="font-display text-xl font-bold uppercase tracking-wide text-slate-100">
+                Pantalla Completa Inmersiva y Modo Horizontal
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                En celulares Android, la barra inferior de tres botones (Atrás, Inicio, Apps recientes) se oculta automáticamente activando el <strong>modo inmersivo</strong>. En el navegador web esto se logra mediante <code className="text-amber-400 font-mono">requestFullscreen({'{ navigationUI: "hide" }'})</code> y en el APK nativo mediante la propiedad <code className="text-amber-400 font-mono">screen/immersive_mode=true</code> en <code className="text-slate-300 font-mono">export_presets.cfg</code>.
+              </p>
+              <div className="pt-2 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void enterImmersiveFullscreenLandscape();
+                    showNotice('Pantalla completa inmersiva activada.');
+                  }}
+                  className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 text-xs font-semibold uppercase tracking-wider rounded inline-flex items-center gap-2"
+                >
+                  <Maximize2 className="w-4 h-4" />
+                  Activar Pantalla Completa Inmersiva Ahora
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadTextFile('INSTRUCCIONES_APK.md', BUILD_INSTRUCTIONS, 'text/markdown');
+                    showNotice('Descargada guía paso a paso.');
+                  }}
+                  className="px-4 py-2.5 bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-medium rounded"
+                >
+                  Ver Guía de Compilación (.md)
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* TAB: AJUSTES */}
         {tab === 'ajustes' && (
           <div className="max-w-xl space-y-5">
@@ -1004,7 +1218,37 @@ export function BaseHub({
               Ajustes y rendimiento
             </h2>
 
+            {/* Quick banner to Compilar APK */}
+            <div className="p-3.5 rounded bg-[#131c26] border border-amber-500/40 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-amber-300 uppercase">¿Quieres compilar el APK para Android?</div>
+                <div className="text-[11px] text-slate-300">Descarga los archivos de exportación y workflow de GitHub Actions.</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab('exportar')}
+                className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs rounded uppercase tracking-wider shrink-0"
+              >
+                Compilar APK
+              </button>
+            </div>
+
             <div className="p-4 rounded bg-[#101720] border border-slate-700/60 space-y-4 text-sm">
+              <div>
+                <div className="text-xs text-slate-400 mb-2">Visualización de pantalla en celular</div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void enterImmersiveFullscreenLandscape();
+                    showNotice('Pantalla completa inmersiva activada.');
+                  }}
+                  className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 border border-amber-500/45 text-amber-300 font-semibold text-xs uppercase tracking-wider rounded flex items-center justify-center gap-2"
+                >
+                  <Maximize2 className="w-4 h-4" />
+                  Fijar Pantalla Completa Inmersiva (Ocultar botones inferiores)
+                </button>
+              </div>
+
               <div>
                 <div className="text-xs text-slate-400 mb-2">Perfil de rendimiento (límites de horda y partículas)</div>
                 <div className="grid grid-cols-3 gap-2">

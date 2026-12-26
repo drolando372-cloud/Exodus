@@ -10,6 +10,8 @@ import { xpForLevel } from './game/combatMath';
 import { ExodusEngine } from './game/engine';
 import { getDifficulty, getPlanet, getZone } from './game/expeditionRules';
 import { loadSave, persistSave, resetSave } from './game/saveManager';
+import { Smartphone } from 'lucide-react';
+import { enterImmersiveFullscreenLandscape } from './utils/fullscreen';
 import type {
   ExpeditionResultSnapshot,
   HudSnapshot,
@@ -26,6 +28,23 @@ export default function App() {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [upgradeChoices, setUpgradeChoices] = useState<UpgradeChoice[]>([]);
   const [result, setResult] = useState<ExpeditionResultSnapshot | null>(null);
+  const [isPortrait, setIsPortrait] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerHeight > window.innerWidth && window.innerWidth < 850;
+  });
+
+  useEffect(() => {
+    const checkOrientation = () => {
+      const portrait = window.innerHeight > window.innerWidth && window.innerWidth < 850;
+      setIsPortrait(portrait);
+    };
+    window.addEventListener('resize', checkOrientation);
+    window.addEventListener('orientationchange', checkOrientation);
+    return () => {
+      window.removeEventListener('resize', checkOrientation);
+      window.removeEventListener('orientationchange', checkOrientation);
+    };
+  }, []);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<ExodusEngine | null>(null);
@@ -153,6 +172,7 @@ export default function App() {
   }, [handleFinishExpedition]);
 
   const startExpedition = useCallback(() => {
+    void enterImmersiveFullscreenLandscape();
     const current = saveRef.current;
     const nextSave: SaveDataV1 = {
       ...current,
@@ -311,6 +331,31 @@ export default function App() {
           onRetry={startExpedition}
           onOpenBase={() => setView('base')}
         />
+      )}
+
+      {/* Landscape Orientation Warning Modal for Mobile */}
+      {isPortrait && (
+        <div className="fixed inset-0 z-50 bg-[#0a0f14]/96 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center text-slate-100 select-none">
+          <div className="w-16 h-16 rounded-full bg-amber-500/10 border-2 border-amber-500 flex items-center justify-center text-amber-400 mb-4 animate-bounce">
+            <Smartphone className="w-8 h-8 rotate-90" />
+          </div>
+          <h2 className="font-display text-3xl font-bold uppercase tracking-wider text-amber-400 mb-2">
+            Orientación Horizontal Requerida
+          </h2>
+          <p className="text-sm text-slate-300 max-w-sm mb-6 leading-relaxed">
+            EXODUS requiere pantalla horizontal y pantalla completa para ocultar la barra inferior de navegación y habilitar los controles táctiles. Gira tu dispositivo o pulsa para activar el modo inmersivo.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              void enterImmersiveFullscreenLandscape();
+              setIsPortrait(false);
+            }}
+            className="px-7 py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-display text-xl font-bold uppercase tracking-wider rounded shadow-[0_6px_20px_rgba(245,158,11,0.35)]"
+          >
+            Fijar Pantalla Completa Horizontal
+          </button>
+        </div>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
-import { Pause, Volume2, VolumeX, ArrowLeftRight, Radio } from 'lucide-react';
+import { Pause, Volume2, VolumeX, ArrowLeftRight, Radio, Maximize2 } from 'lucide-react';
 import { useRef } from 'react';
 import type { HudSnapshot } from '../game/types';
+import { toggleFullscreen } from '../utils/fullscreen';
 
 interface GameHudProps {
   hud: HudSnapshot;
@@ -228,6 +229,20 @@ export function GameHud({
             <span className="text-slate-600">·</span>
             <span className="text-amber-400 font-mono">+{hud.tempCredits} cr</span>
           </div>
+
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Alternar pantalla completa"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              void toggleFullscreen();
+            }}
+            className="w-9 h-9 bg-[#0c121a]/88 hover:bg-slate-800 border border-slate-400/25 rounded flex items-center justify-center text-slate-200"
+            title="Pantalla completa"
+          >
+            <Maximize2 className="w-4 h-4 text-amber-400" />
+          </button>
 
           <button
             type="button"

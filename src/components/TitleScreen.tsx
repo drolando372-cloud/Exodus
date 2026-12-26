@@ -1,4 +1,6 @@
+import { Maximize2 } from 'lucide-react';
 import { TITLE_BG_IMAGE } from '../game/data/catalog';
+import { enterImmersiveFullscreenLandscape, toggleFullscreen } from '../utils/fullscreen';
 
 interface TitleScreenProps {
   onStart: () => void;
@@ -19,6 +21,11 @@ export function TitleScreen({
   playerLevel,
   highScore,
 }: TitleScreenProps) {
+  const handleStart = () => {
+    void enterImmersiveFullscreenLandscape();
+    onStart();
+  };
+
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#0a0f14] flex flex-col justify-between">
       {/* Atmospheric Lunar Key-Art Backdrop */}
@@ -44,8 +51,18 @@ export function TitleScreen({
         }}
       />
 
-      {/* Top safe spacer */}
-      <div className="relative z-10 h-10" />
+      {/* Top bar with Pantalla Completa CTA */}
+      <div className="relative z-10 flex items-center justify-end px-6 pt-3">
+        <button
+          type="button"
+          onClick={() => void toggleFullscreen()}
+          aria-label="Alternar pantalla completa horizontal"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-[#121a24]/85 hover:bg-[#1a2533] border border-slate-500/40 text-xs font-semibold uppercase tracking-wider text-slate-200 transition-colors shadow-md"
+        >
+          <Maximize2 className="w-3.5 h-3.5 text-amber-400" />
+          <span>Pantalla Completa</span>
+        </button>
+      </div>
 
       {/* Asymmetric left-anchored Title Lockup over calm negative space */}
       <main className="relative z-10 px-8 sm:px-14 lg:px-20 max-w-2xl">
@@ -100,7 +117,7 @@ export function TitleScreen({
           <button
             type="button"
             data-start="true"
-            onClick={onStart}
+            onClick={handleStart}
             className="px-9 py-3.5 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-display text-2xl font-bold tracking-wider uppercase rounded transition-all whitespace-nowrap shrink-0 shadow-[0_6px_24px_rgba(245,158,11,0.3)]"
           >
             Jugar
