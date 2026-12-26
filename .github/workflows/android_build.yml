@@ -22,35 +22,73 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Instalar Android SDK y Build Tools
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          build-tools-version: '34.0.0'
-          cache: true
+      - name: Configurar Android SDK y Build Tools
+        run: |
+          set -e
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "ERROR: No se encontro Android SDK en $SDK_ROOT"
+            exit 1
+          fi
+
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: No se encontro sdkmanager en $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+
+          echo "Usando Android SDK en: $SDK_ROOT"
+          echo "Usando sdkmanager: $SDKMANAGER"
+
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          set -o pipefail
+
+          PACKAGES_TO_INSTALL=""
+          [ -d "$SDK_ROOT/platform-tools" ] || PACKAGES_TO_INSTALL="$PACKAGES_TO_INSTALL platform-tools"
+          [ -d "$SDK_ROOT/platforms/android-34" ] || PACKAGES_TO_INSTALL="$PACKAGES_TO_INSTALL platforms;android-34"
+          [ -d "$SDK_ROOT/build-tools/34.0.0" ] || PACKAGES_TO_INSTALL="$PACKAGES_TO_INSTALL build-tools;34.0.0"
+
+          if [ -n "$PACKAGES_TO_INSTALL" ]; then
+            echo "Instalando paquetes SDK:$PACKAGES_TO_INSTALL"
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" $PACKAGES_TO_INSTALL
+          else
+            echo "Paquetes requeridos ya presentes en Android SDK."
+          fi
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          ls -la "$SDK_ROOT/build-tools" "$SDK_ROOT/platforms"
 
       - name: Instalar Godot Engine 4.7 y plantillas de exportacion
         run: |
           set -e
           GODOT_VERSION="4.7-stable"
           GODOT_TEMPLATE_DIR="4.7.stable"
+          BASE_URL="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
+
           echo "Descargando Godot ${GODOT_VERSION}..."
-          wget -q --show-progress "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          unzip -q "Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          curl -fSL --retry 3 -o godot.zip "${BASE_URL}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -oq godot.zip -d /tmp/godot_bin
+          GODOT_BIN="$(find /tmp/godot_bin -maxdepth 2 -type f -name 'Godot_v*' | head -n 1)"
+          sudo mv "$GODOT_BIN" /usr/local/bin/godot
           sudo chmod +x /usr/local/bin/godot
           godot --version
 
-          mkdir -p "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          TEMPLATE_DEST="${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          mkdir -p "$TEMPLATE_DEST"
           echo "Descargando plantillas de exportacion ${GODOT_VERSION}..."
-          wget -q --show-progress "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          curl -fSL --retry 3 -o templates.tpz "${BASE_URL}/Godot_v${GODOT_VERSION}_export_templates.tpz"
           mkdir -p /tmp/godot_templates
-          unzip -q "Godot_v${GODOT_VERSION}_export_templates.tpz" -d /tmp/godot_templates
-          cp -r /tmp/godot_templates/templates/* "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
-          rm -rf /tmp/godot_templates "Godot_v${GODOT_VERSION}_linux.x86_64.zip" "Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -oq templates.tpz -d /tmp/godot_templates
+          cp -r /tmp/godot_templates/templates/* "$TEMPLATE_DEST/"
+          rm -rf /tmp/godot_bin /tmp/godot_templates godot.zip templates.tpz
+          ls -lh "$TEMPLATE_DEST/android_debug.apk"
 
       - name: Generar Keystore de depuracion
         run: |
+          set -e
+          rm -f debug.keystore
           keytool -keyalg RSA -genkeypair \
             -alias androiddebugkey \
             -keypass android \
@@ -62,12 +100,55 @@ jobs:
 
       - name: Validar e importar recursos Godot (headless)
         run: |
-          mkdir -p build/android
+          set -e
+          mkdir -p build/android "${HOME}/.config/godot"
           godot --headless --path . --import --quit
+
+          python3 - <<'PY'
+          import os, glob
+
+          sdk = os.environ["ANDROID_SDK_ROOT"]
+          ks = os.path.abspath("debug.keystore")
+          cfg_dir = os.path.expanduser("~/.config/godot")
+          targets = set(glob.glob(os.path.join(cfg_dir, "editor_settings-*.tres")))
+          targets.add(os.path.join(cfg_dir, "editor_settings-4.7.tres"))
+          targets.add(os.path.join(cfg_dir, "editor_settings-4.tres"))
+
+          entries = {
+              "export/android/android_sdk_path": f'"{sdk}"',
+              "export/android/debug_keystore": f'"{ks}"',
+              "export/android/debug_keystore_user": '"androiddebugkey"',
+              "export/android/debug_keystore_pass": '"android"',
+              "export/android/shutdown_adb_on_exit": "false",
+          }
+
+          for path in sorted(targets):
+              if os.path.exists(path):
+                  lines = open(path, "r", encoding="utf-8").read().splitlines()
+              else:
+                  lines = ['[godot_resource type="EditorSettings" format=3]', '', '[resource]']
+              out = []
+              seen = set()
+              for line in lines:
+                  key = line.split("=", 1)[0].strip() if "=" in line else ""
+                  if key in entries:
+                      out.append(f"{key} = {entries[key]}")
+                      seen.add(key)
+                  else:
+                      out.append(line)
+              for k, v in entries.items():
+                  if k not in seen:
+                      out.append(f"{k} = {v}")
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write("\n".join(out) + "\n")
+              print("Updated:", path)
+          PY
 
       - name: Exportar APK Android (debug firmado)
         run: |
-          godot --headless --path . --export-debug "Android" build/android/exodus.apk
+          set -e
+          godot --headless --verbose --path . --export-debug "Android" build/android/exodus.apk
+          test -s build/android/exodus.apk
           ls -lh build/android/exodus.apk
 
       - name: Subir artefacto APK
